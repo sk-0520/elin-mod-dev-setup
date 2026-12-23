@@ -16,6 +16,11 @@
 		<LangVersion>latest</LangVersion>
 	</PropertyGroup>
 
+	<PropertyGroup>
+		<!-- ソリューションディレクトリが未設定の場合はテンプレートの親を使う -->
+		<SolutionDir Condition="'$(SolutionDir)' == '' Or '$(SolutionDir)' == '*Undefined*'">$(MSBuildThisFileDirectory)..\</SolutionDir>
+	</PropertyGroup>
+	
 	<PropertyGroup Condition="'$(Configuration)' == 'Debug'">
 		<DefineConstants>TRACE;DEBUG</DefineConstants>
 		<DebugType>full</DebugType>
