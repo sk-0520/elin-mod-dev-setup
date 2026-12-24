@@ -29,7 +29,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: &checkout actions/checkout@v7
 
       - name: Get Assembly Name
         shell: pwsh
@@ -62,7 +62,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: Initialize
         shell: pwsh
@@ -88,7 +88,7 @@ jobs:
           path: .
 
       - name: Checkout CI Module
-        uses: actions/checkout@v6
+        uses: *checkout
         with: &checkout-ci-module
             repository: sk-0520/elin-mod-ci-infrastructure
             path: elin-mod-ci-infrastructure
@@ -241,7 +241,7 @@ jobs:
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: Setup DLL
         id: dll
@@ -277,7 +277,7 @@ jobs:
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: Setup DLL
         id: dll

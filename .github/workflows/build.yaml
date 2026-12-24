@@ -16,7 +16,7 @@ jobs:
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
+        uses: &checkout actions/checkout@v7
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -41,7 +41,7 @@ jobs:
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: Setup xmllint
         if: ${{ hashFiles('Elin.Plugin.Main/@Assets/ModHelp/help.xhtml') != '' }}
@@ -61,7 +61,7 @@ jobs:
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: "*.md"
         if: ${{ hashFiles('**/*.md') != '' }}
@@ -88,10 +88,10 @@ jobs:
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: Checkout CI Module
-        uses: actions/checkout@v6
+        uses: *checkout
         with: &checkout-ci-module
             repository: sk-0520/elin-mod-ci-infrastructure
             path: elin-mod-ci-infrastructure
@@ -169,10 +169,10 @@ jobs:
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: Checkout CI Module
-        uses: actions/checkout@v6
+        uses: *checkout
         with: *checkout-ci-module
 
       - name: <Node.js> Setup
