@@ -81,6 +81,7 @@ jobs:
     runs-on: &mod-os-image windows-latest
 
     strategy:
+      fail-fast: false
       matrix:
         configuration: &matrix-configurations
           - Debug

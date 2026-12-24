@@ -49,6 +49,7 @@ jobs:
       - assembly-name
 
     strategy:
+      fail-fast: false
       matrix:
         configuration: &matrix-configurations
           - Debug
@@ -185,6 +186,7 @@ jobs:
     runs-on: *mod-os-image
 
     strategy:
+      fail-fast: false
       matrix:
         mode: &dll-mode
           - prd
@@ -192,7 +194,7 @@ jobs:
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: Setup DLL
         id: dll
@@ -236,6 +238,7 @@ jobs:
     runs-on: *mod-os-image
 
     strategy:
+      fail-fast: false
       matrix:
         mode: *dll-mode
 
@@ -278,7 +281,6 @@ jobs:
     steps:
       - name: Checkout Mod
         uses: *checkout
-
       - name: Setup DLL
         id: dll
         shell: pwsh
