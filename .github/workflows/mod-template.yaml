@@ -4,6 +4,10 @@ on:
   push:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   preprocess:
     name: Preprocess
@@ -29,7 +33,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: &checkout actions/checkout@v7
 
       - name: Get Assembly Name
         shell: pwsh
@@ -49,6 +53,7 @@ jobs:
       - assembly-name
 
     strategy:
+      fail-fast: false
       matrix:
         configuration: &matrix-configurations
           - Debug
@@ -62,7 +67,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: Initialize
         shell: pwsh
@@ -88,7 +93,7 @@ jobs:
           path: .
 
       - name: Checkout CI Module
-        uses: actions/checkout@v6
+        uses: *checkout
         with: &checkout-ci-module
             repository: sk-0520/elin-mod-ci-infrastructure
             path: elin-mod-ci-infrastructure
@@ -153,14 +158,46 @@ jobs:
           dotnet test --configuration ${{ matrix.configuration }}
 
   artifacts:
-    name: Verify Artifacts
+    name: Verify Result
 
+    # ランナー未取得による cancelled も、後続で原因を確認する。
+    if: ${{ always() }}
     needs:
+      - preprocess
+      - assembly-name
       - initialize
+      - debug-dll-error
+      - debug-dll-success
+      - debug-dll
+
+    permissions:
+      contents: read
+      actions: read
+      checks: read
 
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout
+        uses: *checkout
+
+      - name: Test CI Policy
+        run: node --test .github/scripts/check-initialize.test.cjs
+
+      - name: Check Jobs
+        id: jobs
+        uses: actions/github-script@v8
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        with:
+          script: |
+            const check = require('./.github/scripts/check-initialize.cjs');
+            await check({
+              github, context, core,
+              needs: JSON.parse(process.env.JOB_RESULTS),
+              runAttempt: Number(process.env.GITHUB_RUN_ATTEMPT)
+            });
+
       - name: Download Artifact
         uses: actions/download-artifact@v7
         with:
@@ -169,12 +206,21 @@ jobs:
 
       - name: Check Artifacts
         shell: bash
+        env:
+          COMPARE_MACOS: ${{ steps.jobs.outputs.compare-macos }}
         run: |
           # windows を基準とする
           diff --exclude='preview.*' --brief --recursive --strip-trailing-cr artifacts/build-windows-latest artifacts/build-ubuntu-latest
-          diff --exclude='preview.*' --brief --recursive --strip-trailing-cr artifacts/build-windows-latest artifacts/build-macos-latest
-          # linux/unix は完全に一緒のはず
-          diff --exclude='preview.*' --brief --recursive artifacts/build-ubuntu-latest artifacts/build-macos-latest
+          if [[ "$COMPARE_MACOS" == "true" ]]; then
+            diff --exclude='preview.*' --brief --recursive --strip-trailing-cr artifacts/build-windows-latest artifacts/build-macos-latest
+            # linux/unix は完全に一緒のはず
+            diff --exclude='preview.*' --brief --recursive artifacts/build-ubuntu-latest artifacts/build-macos-latest
+          elif [[ "$COMPARE_MACOS" == "false" ]]; then
+            echo "::warning::macOS Release のランナーを取得できなかったため、macOS の成果物比較を省略します"
+          else
+            echo "::error::macOS の成果物比較の判定結果が不正です"
+            exit 1
+          fi
 
   debug-dll-error:
     name: "Debug DLL Error"
@@ -185,6 +231,7 @@ jobs:
     runs-on: *mod-os-image
 
     strategy:
+      fail-fast: false
       matrix:
         mode: &dll-mode
           - prd
@@ -192,7 +239,7 @@ jobs:
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: Setup DLL
         id: dll
@@ -236,12 +283,13 @@ jobs:
     runs-on: *mod-os-image
 
     strategy:
+      fail-fast: false
       matrix:
         mode: *dll-mode
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
+        uses: *checkout
 
       - name: Setup DLL
         id: dll
@@ -277,8 +325,7 @@ jobs:
 
     steps:
       - name: Checkout Mod
-        uses: actions/checkout@v6
-
+        uses: *checkout
       - name: Setup DLL
         id: dll
         shell: pwsh

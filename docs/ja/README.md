@@ -111,6 +111,8 @@ initialize.bat を実行して Mod ファイル名を入力すると、Mod 作�
       * 🗑️ mod-template.yaml
         * テンプレート側で本リポジトリをテストするワークフロー
         * **Mod 開発においては不要な処理となるため消してください**
+    * 🗑️ scripts
+      * テンプレート検証用ワークフローの判定処理とテスト
   * 🗑️ copilot-instructions.md
     * 本リポジトリにおけるAI用のあれこれなので Mod 側で持ってても意味ないです
 * 🚮 .vscode/
@@ -711,6 +713,20 @@ Windows イメージでガンガン走る点にご注意ください。
 
 [sk-0520/elin-mod-ci-infrastructure](https://github.com/sk-0520/elin-mod-ci-infrastructure) を使用して関連アセンブリを適当に解決しています。  
 Elin.dll はインターフェイスのみ適用されており、内部実装は使用できません。
+
+### テンプレート自体の検証
+
+本リポジトリ専用の [mod-template.yaml](../../.github/workflows/mod-template.yaml) では、`Verify Result` ジョブを最終判定とします。必須チェックに設定する場合も、このジョブを指定してください。
+
+* Windows／Linux の Debug／Release ビルド、Windows のテスト、DLL の検証と Windows／Linux の成果物比較は必須です。
+* macOS は、ステップ未実行・ランナー未割り当てで、GitHub の注釈からランナー未取得が確認できた構成だけを警告扱いにします。
+  * 起動後のビルド失敗、通常のキャンセル、原因不明、API の取得失敗は許容しません。
+  * Release が起動不能の場合だけ macOS の成果物比較を省略します。Release が成功した場合は成果物の存在と比較を必須とします。
+* ランナー待機は継続します。最終判定が成功しても、起動不能だったジョブやワークフロー全体に `cancelled` が残る場合があります。
+* 失敗ジョブだけを再実行した場合、今回実行されなかった構成は、同じワークフロー実行の直近の過去結果が成功している場合だけ引き継ぎます。現在の失敗や取消を過去の成功で置き換えることはありません。
+* API の参照にはワークフローの `GITHUB_TOKEN` を使用するため、PAT の追加は不要です。
+
+判定処理と成果物比較のテストは、Node.js と Bash が利用できる環境で `node --test .github/scripts/check-initialize.test.cjs` を実行してください。GitHub 側の注釈が変更された場合は、安全のため失敗扱いになるので判定条件を確認してください。
 
 ## その他
 
